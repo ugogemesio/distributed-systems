@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package ai;
+
+option java_package = "uff.gemesio.ugo.ai_service.grpc";
+option java_outer_classname = "AiRecommendationProto";
+
+message CheckinRecommendationRequest {
+  string userId = 1;
+  string location = 2;
+  string checkinTime = 3;
+}
+
+message RecommendationResponse {
+  string userId = 1;
+  string location = 2;
+  string recommendation = 3;
+  string generatedAt = 4;
+  string source = 5;
+}
+
+service AiRecommendationService {
+  rpc GetRecommendation(CheckinRecommendationRequest) returns (RecommendationResponse);
+}
