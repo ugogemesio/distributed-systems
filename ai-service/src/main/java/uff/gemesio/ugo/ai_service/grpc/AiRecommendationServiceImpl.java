@@ -31,6 +31,9 @@ public class AiRecommendationServiceImpl extends AiRecommendationServiceImplBase
                 .setGeneratedAt(DateTimeFormatter.ISO_INSTANT.format(Instant.now()))
                 .setSource("rule-based")
                 .build();
+        System.out.println(response);
+        System.out.println(request);
+        System.out.println(responseObserver);
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
