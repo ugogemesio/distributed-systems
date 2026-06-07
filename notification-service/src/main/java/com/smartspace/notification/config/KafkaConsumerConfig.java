@@ -42,10 +42,12 @@ public class KafkaConsumerConfig {
                 notificationProperties.getTopics().getCheckinCreated(),
                 notificationProperties.getTopics().getCheckoutCreated());
 
-        return ReceiverOptions.<String, CheckinEventMessage>create(consumerProperties)
+        ReceiverOptions<String, CheckinEventMessage> options = ReceiverOptions.<String, CheckinEventMessage>create(consumerProperties)
                 .subscription(java.util.List.of(
                         notificationProperties.getTopics().getCheckinCreated(),
                         notificationProperties.getTopics().getCheckoutCreated()));
+
+        return options;
     }
 
     @Bean
