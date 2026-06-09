@@ -114,3 +114,14 @@ Os serviços expõem endpoints Actuator para monitoração e saúde.
 ## Notas finais
 
 O fluxo de negócio principal começa no controller do `checkin-service`. A partir dele, os dados são salvos no MongoDB, um evento Kafka é publicado e outras partes do sistema, como notificações e recomendações AI, são acionadas de forma assíncrona.
+<img width="1998" height="1732" alt="image" src="https://github.com/user-attachments/assets/bb6007c7-c883-4495-a312-d899e57f81de" />
+
+<img width="2377" height="304" alt="image" src="https://github.com/user-attachments/assets/de8227ec-9ed5-4f61-ba80-429919d6b2f1" />
+
+<img width="2826" height="421" alt="image" src="https://github.com/user-attachments/assets/17667e92-f6e8-4ef9-8213-9954eaa59b00" />
+
+<img width="2845" height="684" alt="image" src="https://github.com/user-attachments/assets/ec565911-e10a-4603-a185-4730bdf11913" />
+
+
+<img width="3822" height="1654" alt="image" src="https://github.com/user-attachments/assets/2bfaee09-c398-4847-be02-62a7da4b18b3" />
+
