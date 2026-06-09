@@ -1,0 +1,371 @@
+{
+  "title": "Message Flow",
+  "uid": "message-flow",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "tags": ["kafka", "distributed-systems"],
+  "panels": [
+
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 2 },
+      "options": {
+        "mode": "markdown",
+        "content": "## Fluxo de Mensagens\n`HTTP Client` → **checkin-service** → `Kafka (checkin-created / checkout-created)` → **notification-service** → `email / webhook / push`\n\nParalelo: **checkin-service** → `gRPC` → **ai-service**"
+      }
+    },
+
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Checkins criados (total)",
+      "gridPos": { "x": 0, "y": 2, "w": 6, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] },
+          "unit": "short",
+          "mappings": []
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [{
+        "expr": "sum(increase(http_server_requests_seconds_count{job=\"checkin-service\", uri=\"/api/checkins\", method=\"POST\", status=~\"2..\"}[1h]))",
+        "legendFormat": "checkins (1h)",
+        "datasource": "Prometheus"
+      }]
+    },
+
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Checkouts criados (total)",
+      "gridPos": { "x": 6, "y": 2, "w": 6, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "blue", "value": null }] },
+          "unit": "short",
+          "mappings": []
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [{
+        "expr": "sum(increase(http_server_requests_seconds_count{job=\"checkin-service\", uri=\"/api/checkins/checkout\", method=\"POST\", status=~\"2..\"}[1h]))",
+        "legendFormat": "checkouts (1h)",
+        "datasource": "Prometheus"
+      }]
+    },
+
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Notificações processadas (total)",
+      "gridPos": { "x": 12, "y": 2, "w": 6, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "purple", "value": null }] },
+          "unit": "short",
+          "mappings": []
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [{
+        "expr": "sum(notification_events_consumed_total)",
+        "legendFormat": "consumidas",
+        "datasource": "Prometheus"
+      }]
+    },
+
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Latência média de processamento",
+      "gridPos": { "x": 18, "y": 2, "w": 6, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.1 },
+              { "color": "red", "value": 0.5 }
+            ]
+          },
+          "unit": "s",
+          "mappings": []
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "colorMode": "background" },
+      "targets": [{
+        "expr": "rate(notification_processing_seconds_sum[1m]) / rate(notification_processing_seconds_count[1m])",
+        "legendFormat": "latência média",
+        "datasource": "Prometheus"
+      }]
+    },
+
+    {
+      "id": 20,
+      "type": "row",
+      "title": "1. checkin-service — HTTP (Entrada)",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Taxa de requisições HTTP — checkin-service",
+      "gridPos": { "x": 0, "y": 7, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(http_server_requests_seconds_count{job=\"checkin-service\", uri=\"/api/checkins\", method=\"POST\"}[1m])",
+          "legendFormat": "POST /checkins ({{status}})",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(http_server_requests_seconds_count{job=\"checkin-service\", uri=\"/api/checkins/checkout\", method=\"POST\"}[1m])",
+          "legendFormat": "POST /checkout ({{status}})",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Latência HTTP (p50 / p95) — checkin-service",
+      "gridPos": { "x": 12, "y": 7, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket{job=\"checkin-service\", uri=\"/api/checkins\", method=\"POST\"}[1m])) by (le))",
+          "legendFormat": "p50 checkin",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=\"checkin-service\", uri=\"/api/checkins\", method=\"POST\"}[1m])) by (le))",
+          "legendFormat": "p95 checkin",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 30,
+      "type": "row",
+      "title": "2. Kafka — Tópicos (Transmissão)",
+      "gridPos": { "x": 0, "y": 15, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Mensagens enviadas ao Kafka — checkin-service (producer)",
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(kafka_producer_record_send_total{job=\"checkin-service\"}[1m])",
+          "legendFormat": "enviadas/s — {{client_id}}",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(kafka_producer_record_error_total{job=\"checkin-service\"}[1m])",
+          "legendFormat": "erros/s — {{client_id}}",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Mensagens consumidas do Kafka por tópico — notification-service",
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(notification_events_consumed_total{topic=\"checkin-created\"}[1m])",
+          "legendFormat": "checkin-created",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(notification_events_consumed_total{topic=\"checkout-created\"}[1m])",
+          "legendFormat": "checkout-created",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "Lag do consumidor Kafka (registros pendentes)",
+      "gridPos": { "x": 0, "y": 24, "w": 24, "h": 7 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 },
+          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 100 }] },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "kafka_consumer_records_lag_max{job=\"notification-service\"}",
+          "legendFormat": "lag máximo — {{consumer_group}}",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "kafka_consumer_records_lag{job=\"notification-service\"}",
+          "legendFormat": "lag atual — {{consumer_group}}",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 40,
+      "type": "row",
+      "title": "3. notification-service — Processamento (Saída)",
+      "gridPos": { "x": 0, "y": 31, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Latência de processamento por tópico — notification-service",
+      "gridPos": { "x": 0, "y": 32, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(notification_processing_seconds_sum{topic=\"checkin-created\"}[1m]) / rate(notification_processing_seconds_count{topic=\"checkin-created\"}[1m])",
+          "legendFormat": "avg — checkin-created",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(notification_processing_seconds_sum{topic=\"checkout-created\"}[1m]) / rate(notification_processing_seconds_count{topic=\"checkout-created\"}[1m])",
+          "legendFormat": "avg — checkout-created",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(notification_processing_seconds_bucket[1m])) by (le, topic))",
+          "legendFormat": "p95 — {{topic}}",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "Taxa de erros HTTP — todos os serviços",
+      "gridPos": { "x": 12, "y": 32, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "lineWidth": 2, "fillOpacity": 15 },
+          "color": { "fixedColor": "red", "mode": "fixed" }
+        }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(http_server_requests_seconds_count{status=~\"5..\", job=\"checkin-service\"}[1m])",
+          "legendFormat": "5xx checkin-service",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(http_server_requests_seconds_count{status=~\"5..\", job=\"notification-service\"}[1m])",
+          "legendFormat": "5xx notification-service",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "rate(http_server_requests_seconds_count{status=~\"5..\", job=\"ai-service\"}[1m])",
+          "legendFormat": "5xx ai-service",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 50,
+      "type": "row",
+      "title": "4. ai-service — gRPC (Paralelo)",
+      "gridPos": { "x": 0, "y": 40, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 51,
+      "type": "timeseries",
+      "title": "Requisições HTTP — ai-service (actuator + API)",
+      "gridPos": { "x": 0, "y": 41, "w": 12, "h": 7 },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "rate(http_server_requests_seconds_count{job=\"ai-service\"}[1m])",
+          "legendFormat": "{{method}} {{uri}} ({{status}})",
+          "datasource": "Prometheus"
+        }
+      ]
+    },
+
+    {
+      "id": 52,
+      "type": "timeseries",
+      "title": "JVM Heap — todos os serviços",
+      "gridPos": { "x": 12, "y": 41, "w": 12, "h": 7 },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "lineWidth": 2, "fillOpacity": 10 } }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "jvm_memory_used_bytes{area=\"heap\", job=\"checkin-service\"}",
+          "legendFormat": "checkin-service heap",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "jvm_memory_used_bytes{area=\"heap\", job=\"notification-service\"}",
+          "legendFormat": "notification-service heap",
+          "datasource": "Prometheus"
+        },
+        {
+          "expr": "jvm_memory_used_bytes{area=\"heap\", job=\"ai-service\"}",
+          "legendFormat": "ai-service heap",
+          "datasource": "Prometheus"
+        }
+      ]
+    }
+
+  ]
+}

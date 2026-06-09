@@ -57,14 +57,13 @@ public class NotificationEventConsumer {
                 notificationService.handleEvent(event)
                         .doOnSuccess(ignore -> {
                             logger.info("Evento processado com sucesso: {}", event.getEventType());
-                            // increment consumed counter per topic
-                            meterRegistry.counter("kafka_consumer_records_consumed_total", "topic", topic).increment();
+                            meterRegistry.counter("notification_events_consumed_total", "topic", topic).increment();
                         })
                         .doOnError(error -> logger.error("Erro no processamento de evento {}: {}", event.getEventType(), error.getMessage(), error))
                         .then(commit(offset))
                         .doFinally(signal -> {
                             long elapsed = System.nanoTime() - start;
-                            meterRegistry.timer("kafka_consumer_processing_seconds", "topic", topic).record(elapsed, java.util.concurrent.TimeUnit.NANOSECONDS);
+                            meterRegistry.timer("notification_processing_seconds", "topic", topic).record(elapsed, java.util.concurrent.TimeUnit.NANOSECONDS);
                         })
                         .onErrorResume(error -> handleFailure(event, error, offset)));
     }
