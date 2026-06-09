@@ -49,6 +49,11 @@ services:
       MONGODB_URI: mongodb://mongo:27017/checkin_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_APPLICATION_NAME: checkin-service
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
 
   notification-service:
     build:
@@ -98,8 +103,13 @@ services:
       - "3000:3000"
     depends_on:
       - prometheus
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=false
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
 volumes:
   mongo_data:
   grafana_data:

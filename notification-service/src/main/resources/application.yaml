@@ -1,3 +1,6 @@
+server:
+  port: 8085
+
 spring:
   application:
     name: notification-service
@@ -28,21 +31,32 @@ notification:
   webhook:
     url: https://example.com/webhook
 
+chaos:
+  latency:
+    min-seconds: 3
+    max-seconds: 10
+  cpu:
+    duration-seconds: 5
+  kafka:
+    max-attempts: 3
+    backoff-millis: 300
+  logs:
+    burst-size: 25
+  timeout:
+    duration-seconds: 7
+    threshold-millis: 5000
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus, metrics
-  endpoint:
-    health:
-      show-details: always
-
-server:
-  port: 8085
-
-logging:
-  level:
-    root: INFO
+        include: health,info,prometheus,metrics
     com.smartspace.notification: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} [%thread] %-5level %logger{36} - traceId=%X{traceId} %msg%n"

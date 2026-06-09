@@ -1,5 +1,6 @@
 package com.smartspace.notification.exception;
 
+import com.smartspace.notification.exception.ChaosTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,16 @@ public class GlobalExceptionHandler {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
                         "error", "NotificationProcessingException",
+                        "message", ex.getMessage())));
+    }
+
+    @ExceptionHandler(ChaosTimeoutException.class)
+    public Mono<ResponseEntity<Map<String, Object>>> handleChaosTimeoutException(ChaosTimeoutException ex) {
+        logger.error("Timeout simulation detected: {}", ex.getMessage(), ex);
+        return Mono.just(ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "error", "ChaosTimeoutException",
                         "message", ex.getMessage())));
     }
 
